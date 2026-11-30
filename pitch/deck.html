@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@page{size:1280px 720px;margin:0} body{margin:0;font-family:-apple-system,Helvetica,sans-serif;color:#0f172a}
+.s{width:1280px;height:720px;padding:60px 80px;box-sizing:border-box;page-break-after:always;background:#f0fdfa;position:relative}
+.s.t{background:#0f766e;color:#fff} h1{font-size:64px;margin:120px 0 10px} h2{font-size:42px;color:#0f766e;margin:0 0 24px} .t h2{color:#fff}
+p,li{font-size:24px;line-height:1.5} ul{padding-left:28px} .n{position:absolute;bottom:30px;right:50px;color:#64748b;font-size:16px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:30px} .c{background:#fff;border-radius:16px;padding:20px 26px} .c b{color:#0f766e}
+q{font-style:italic;display:block;background:#fff;border-left:6px solid #14b8a6;padding:14px 20px;font-size:22px;margin:14px 0}
+</style></head><body>
+<div class="s t"><h1>ASHA Vaani</h1><p style="font-size:34px">More Care, Less Paperwork</p><p>A voice-first, multilingual fieldwork assistant that turns an ASHA worker's spoken visit notes into structured, confirmed health records.</p><p>Theme: Healthcare access · Scaler × Wispr Flow — Build for Bharat</p></div>
+
+<div class="s"><h2>1. The problem</h2><ul>
+<li>India's 10 lakh+ ASHAs are the link between rural households and the public health system: maternal care, immunisation, household visits.</li>
+<li>They maintain many paper registers and complex digital forms across programmes, which takes hours of repetitive documentation every week.</li>
+<li>Typing is hard in the field: low digital literacy, small screens, English-first forms, patchy internet.</li>
+<li>Result: less time for patients, more missed follow-ups, and delayed or inaccurate reporting.</li></ul><div class="n">ASHA Vaani</div></div>
+
+<div class="s"><h2>2. The solution: documentation as a conversation</h2>
+<q>"Aaj Sunita Devi ke ghar gayi thi. Unki pregnancy ka saatva mahina hai, iron ki goliyan di hain aur agli jaanch somvaar ko hai."</q>
+<ul><li>Speech → structured record: patient, pregnancy month, services, next check-up date.</li>
+<li>Matches the patient against existing records; if two "Sunita"s exist, it asks which one using village or husband's name.</li>
+<li>Asks for missing mandatory info one question at a time, reads the record back in Hindi, accepts "Saatva nahi, aathva mahina" and changes only that field.</li>
+<li>Saves only after spoken confirmation → updates the timeline → creates the follow-up reminder.</li>
+<li>By voice: today's visits, previous visit, pending vaccinations, monthly report, correcting yesterday's record.</li></ul><div class="n">ASHA Vaani</div></div>
+
+<div class="s"><h2>Why voice first</h2><div class="g">
+<div class="c"><b>Hands and eyes are busy</b><p>ASHAs walk between households with registers, medicines and children. Speaking takes seconds; forms take minutes.</p></div>
+<div class="c"><b>Mother tongue, not menus</b><p>Natural Hindi/Hinglish with code-switching. No English form fields, no navigation.</p></div>
+<div class="c"><b>Human in the loop</b><p>Never guesses names, dates, months or medicines. Uncertain fields are asked again; nothing is saved without confirmation.</p></div>
+<div class="c"><b>Works offline</b><p>Notes are queued locally as clearly-marked unsynced drafts and processed when the network returns, without duplicate submissions.</p></div>
+</div><div class="n">ASHA Vaani</div></div>
+
+<div class="s"><h2>3. Who it's for and how many</h2><ul>
+<li><b>Primary users:</b> ~10 lakh (1 million+) ASHA workers across rural and semi-urban India, on affordable Android phones.</li>
+<li><b>Secondary:</b> ANMs, ASHA facilitators and block health officers, who get cleaner, timely monthly reports.</li>
+<li><b>Beneficiaries:</b> crores of pregnant women, newborns and children whose check-ups and vaccinations are tracked more reliably.</li>
+<li>Expansion: Anganwadi workers (~13 lakh) and other frontline programmes use the same voice-to-record engine.</li></ul><div class="n">ASHA Vaani</div></div>
+
+<div class="s"><h2>4. What it depends on and the fallbacks</h2><div class="g">
+<div class="c"><b>Speech-to-text</b><p>Browser Web Speech API (hi-IN / en-IN) today. If it is unavailable or costly: on-device/open models (Whisper, AI4Bharat IndicConformer, Bhashini). Typed input always works.</p></div>
+<div class="c"><b>Understanding</b><p>Built-in Hindi/Hinglish rule parser (free, offline-capable, no key) plus optional Claude LLM extraction with validated JSON. If the LLM fails or is too expensive, the app automatically falls back to rules.</p></div>
+<div class="c"><b>Text-to-speech</b><p>Device SpeechSynthesis (Hindi voices), which is free and on-device. Alternative: Bhashini / Indic TTS.</p></div>
+<div class="c"><b>Storage</b><p>Lightweight server store (prototype); move to an encrypted Postgres with role-based access and ABDM-aligned consent. Raw audio is never stored.</p></div>
+</div><div class="n">ASHA Vaani</div></div>
+
+<div class="s"><h2>Prototype: working today</h2><ul>
+<li>Full spoken visit → clarification of missing info → spoken correction → confirmed save → follow-up created.</li>
+<li>Voice retrieval: today's visits, previous visit (with same-name disambiguation), pending immunisations.</li>
+<li>Monthly report generated from confirmed records only.</li>
+<li>Offline draft queue, manual field edits, tap-to-replay transcripts, installable PWA.</li>
+<li>Runs with one command: <b>docker compose up</b>, no secret keys required. Synthetic patient data only.</li></ul><div class="n">ASHA Vaani</div></div>
+
+<div class="s"><h2>5. Launch plan</h2><ul>
+<li><b>Pilot (0–3 months):</b> 20–50 ASHAs in one block, with an NGO / district health partner; co-design the prompts in their dialect, and measure minutes saved per visit and follow-up completion.</li>
+<li><b>Prove (3–6 months):</b> add Bhojpuri, Marathi, Bengali, Tamil; export to existing registers and HMIS formats; train ASHA facilitators as champions.</li>
+<li><b>Scale (6–18 months):</b> partner with State NHM missions and CSR health programmes; integrate with ABDM / state ASHA apps; spread ASHA-to-ASHA through block meetings and WhatsApp groups.</li>
+<li><b>Sustainability:</b> government / NHM licensing and CSR funding; free for ASHAs.</li></ul><div class="n">ASHA Vaani</div></div>
+
+<div class="s t"><h2>More care, less paperwork.</h2><p style="font-size:30px">ASHA Vaani turns healthcare documentation from a repetitive obligation into a simple conversation, so India's frontline health workers can spend their time caring for communities.</p><p>Assists documentation only · Human-verified · Privacy-first</p></div>
+</body></html>
