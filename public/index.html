@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
 <title>ASHA Vaani</title>
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -13,37 +14,52 @@
   <div class="brand"><span class="logo">आ</span><div><b>ASHA Vaani</b><small>More care, less paperwork</small></div></div>
   <div class="ctrls">
     <select id="lang" aria-label="Language">
-      <option value="hi">हिंदी / Hinglish</option>
+      <option value="hi">हिंदी</option>
       <option value="en">English</option>
     </select>
     <span id="conn" class="pill ok">● Online</span>
   </div>
 </header>
-<div id="aiNote" class="banner"></div>
 
 <main>
-  <section class="voice">
+  <!-- 1. Voice assistant -->
+  <section class="hero">
+    <div id="stepper" class="stepper hidden"></div>
+    <p id="question" class="question">Namaste 🙏<br><span>Mic dabaiye aur visit ke baare mein boliye</span></p>
     <button id="mic" class="mic" aria-label="Tap to speak">
-      <svg viewBox="0 0 24 24" width="56" height="56" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
+      <svg viewBox="0 0 24 24" width="52" height="52" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
     </button>
-    <p id="status" class="status">Mic dabaiye aur boliye</p>
-    <div id="chat" class="chat" aria-live="polite"></div>
+    <p id="status" class="status">Tap to speak</p>
+    <div id="heard" class="heard hidden"></div>
+    <div id="quick" class="quick"></div>
     <form id="typeForm" class="typeForm">
-      <input id="typeIn" placeholder="Ya yahan likhiye (manual input)…" autocomplete="off">
-      <button>Bhejein</button>
+      <input id="typeIn" placeholder="…ya yahan likhiye" autocomplete="off" aria-label="Type instead of speaking">
+      <button aria-label="Send">➤</button>
     </form>
-    <div class="chips" id="chips"></div>
   </section>
 
   <section id="draftCard" class="card draft hidden"></section>
+
+  <details class="card convo" id="convoBox">
+    <summary>💬 Conversation <small>(tap a message to hear it again)</small></summary>
+    <div id="chat" class="chat" aria-live="polite"></div>
+  </details>
+
+  <section class="card">
+    <h2>🗣️ Try saying</h2>
+    <div class="chips" id="chips"></div>
+  </section>
+
   <section id="draftsQueue" class="card hidden"></section>
 
+  <!-- 2. Dashboard -->
+  <section class="stats" id="stats"></section>
   <section class="card"><h2>🏠 Aaj ki visits <small id="todayDate"></small></h2><ul id="schedule" class="list"></ul></section>
   <section class="card"><h2>⏰ Pending follow-ups</h2><ul id="followups" class="list"></ul></section>
-  <section class="card"><h2>📋 Recent records</h2><ul id="recent" class="list"></ul></section>
-  <section class="card"><h2>📊 Monthly report</h2><button id="reportBtn" class="btn">Is mahine ki report banao</button><div id="report"></div></section>
+  <section class="card"><h2>📋 Recent confirmed records</h2><ul id="recent" class="list"></ul></section>
+  <section class="card"><h2>📊 Monthly report</h2><button id="reportBtn" class="btn wide">Is mahine ki report banao</button><div id="report"></div></section>
 
-  <p class="foot">Synthetic demo data only · Assists documentation, does not diagnose or prescribe · Every record needs the ASHA's spoken confirmation · Raw audio is never stored<br><button id="resetBtn" class="link">Reset demo data</button></p>
+  <p class="foot"><span id="aiNote"></span><br>Synthetic demo data · Assists documentation, does not diagnose or prescribe · Nothing is saved without confirmation · Raw audio is never stored<br><button id="resetBtn" class="link">Reset demo data</button></p>
 </main>
 <script src="/app.js"></script>
 </body>

@@ -61,40 +61,67 @@ function parseServices(text) {
 }
 
 const DAYS = [
-  [0, ['ravivaar', 'raviwar', 'itvaar', 'sunday', 'रविवार', 'इतवार']],
-  [1, ['somvaar', 'somvar', 'somwar', 'monday', 'सोमवार']],
-  [2, ['mangalvaar', 'mangalvar', 'mangalwar', 'tuesday', 'मंगलवार']],
-  [3, ['budhvaar', 'budhvar', 'budhwar', 'wednesday', 'बुधवार']],
-  [4, ['guruvaar', 'guruvar', 'veervaar', 'brihaspativar', 'thursday', 'गुरुवार', 'वीरवार']],
-  [5, ['shukravaar', 'shukravar', 'shukrawar', 'friday', 'शुक्रवार']],
-  [6, ['shanivaar', 'shanivar', 'shaniwar', 'saturday', 'शनिवार']],
+  [0, ['ravivaar', 'raviwar', 'itvaar', 'sunday', 'संडे', 'रविवार', 'इतवार']],
+  [1, ['somvaar', 'somvar', 'somwar', 'monday', 'मंडे', 'सोमवार']],
+  [2, ['mangalvaar', 'mangalvar', 'mangalwar', 'tuesday', 'ट्यूजडे', 'मंगलवार']],
+  [3, ['budhvaar', 'budhvar', 'budhwar', 'wednesday', 'वेडनेसडे', 'बुधवार']],
+  [4, ['guruvaar', 'guruvar', 'veervaar', 'brihaspativar', 'thursday', 'थर्सडे', 'गुरुवार', 'वीरवार']],
+  [5, ['shukravaar', 'shukravar', 'shukrawar', 'friday', 'फ्राइडे', 'शुक्रवार']],
+  [6, ['shanivaar', 'shanivar', 'shaniwar', 'saturday', 'सैटरडे', 'शनिवार']],
 ];
 
 const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
+const CAL_MONTHS = [
+  ['jan', 'जनवरी'], ['feb', 'फरवरी', 'फ़रवरी'], ['mar', 'march', 'मार्च'], ['apr', 'अप्रैल'], ['may', 'मई'], ['jun', 'जून'],
+  ['jul', 'जुलाई'], ['aug', 'अगस्त'], ['sep', 'सितंबर', 'सितम्बर'], ['oct', 'अक्टूबर', 'अक्तूबर'], ['nov', 'नवंबर', 'नवम्बर'], ['dec', 'दिसंबर', 'दिसम्बर'],
+];
+const NUM_WORDS = { ek: 1, एक: 1, one: 1, do: 2, दो: 2, two: 2, teen: 3, तीन: 3, three: 3, char: 4, chaar: 4, चार: 4, four: 4, paanch: 5, panch: 5, पांच: 5, पाँच: 5, five: 5, chhe: 6, che: 6, छह: 6, छः: 6, six: 6, saat: 7, सात: 7, seven: 7, aath: 8, आठ: 8, eight: 8, nau: 9, नौ: 9, nine: 9, das: 10, दस: 10, ten: 10, gyarah: 11, ग्यारह: 11, barah: 12, बारह: 12, terah: 13, तेरह: 13, chaudah: 14, चौदह: 14, pandrah: 15, पंद्रह: 15, solah: 16, सोलह: 16, satrah: 17, सत्रह: 17, atharah: 18, अठारह: 18, unnis: 19, उन्नीस: 19, bees: 20, बीस: 20, pachees: 25, पच्चीस: 25, tees: 30, तीस: 30 };
+const toNum = (w) => (/^\d+$/.test(w) ? +w : NUM_WORDS[w]);
+
 function parseNextDate(text, today = new Date()) {
-  let t = norm(text);
+  // Devanagari digits → ASCII
+  let t = norm(text).replace(/[०-९]/g, (c) => '०१२३४५६७८९'.indexOf(c));
   const idx = t.search(/agli|agla|agle|next|अगली|अगला|अगले|follow/);
   if (idx >= 0) t = t.slice(idx);
   const base = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const day = DAYS.find(([, ws]) => has(t, ws));
-  if (day) {
-    const diff = ((day[0] - base.getDay()) + 7) % 7 || 7;
-    base.setDate(base.getDate() + diff); return iso(base);
+  const add = (n) => { base.setDate(base.getDate() + n); return iso(base); };
+  const isoM = t.match(/(\d{4}-\d{2}-\d{2})/);
+  if (isoM) return isoM[1];
+  // "7 December", "7 दिसंबर", "December 7", "7/12"
+  const toks = t.split(' ');
+  for (let i = 0; i < toks.length; i++) {
+    const mi = CAL_MONTHS.findIndex((ws) => ws.some((w) => toks[i].startsWith(w)));
+    if (mi < 0) continue;
+    const n = toNum((toks[i - 1] || '').replace(/(st|nd|rd|th)$/, '')) || toNum((toks[i + 1] || '').replace(/(st|nd|rd|th)$/, ''));
+    if (n >= 1 && n <= 31) {
+      const d = new Date(base.getFullYear(), mi, n);
+      if (d < base) d.setFullYear(d.getFullYear() + 1);
+      return iso(d);
+    }
   }
-  if (/\bparso\b|परसों/.test(t)) { base.setDate(base.getDate() + 2); return iso(base); }
-  if (/\bkal\b|tomorrow|कल/.test(t)) { base.setDate(base.getDate() + 1); return iso(base); }
-  if (/(agle|next|अगले) (hafte|week|हफ्ते)/.test(t)) { base.setDate(base.getDate() + 7); return iso(base); }
+  const slash = t.match(/\b(\d{1,2})[/-](\d{1,2})\b/);
+  if (slash) { const d = new Date(base.getFullYear(), +slash[2] - 1, +slash[1]); if (d < base) d.setFullYear(d.getFullYear() + 1); return iso(d); }
+  // "in 3 days", "3 din baad", "do hafte baad"
+  const rel = t.match(/(\S+)\s*(din|दिन|days?|hafte|हफ्ते|हफ़्ते|weeks?)\s*(baad|bad|बाद|mein|में|later)?/);
+  if (rel && toNum(rel[1]) && (rel[3] || /^in$/.test(toks[toks.indexOf(rel[1]) - 1] || ''))) {
+    return add(toNum(rel[1]) * (/hafte|हफ्ते|हफ़्ते|week/.test(rel[2]) ? 7 : 1));
+  }
+  const day = DAYS.find(([, ws]) => has(t, ws));
+  if (day) return add(((day[0] - base.getDay()) + 7) % 7 || 7);
+  if (/\bparso\b|\bparson\b|परसों|परसो/.test(t)) return add(2);
+  if (/\bkal\b|tomorrow|कल|टुमारो/.test(t)) return add(1);
+  if (/(agle|next|अगले|ek|एक) ?(hafte|week|हफ्ते|हफ़्ते)/.test(t)) return add(7);
   if (/(agle|next|अगले) (mahine|month|महीने)/.test(t)) { base.setMonth(base.getMonth() + 1); return iso(base); }
-  const m = t.match(/(\d{1,2})\s*(tareekh|tarikh|tarik|तारीख|date|st|nd|rd|th)/);
-  if (m) {
-    const n = +m[1]; if (n < 1 || n > 31) return null;
+  // "15 tareekh", "15th", "pandrah tarikh"
+  const m = t.match(/(\S+?)\s*(tareekh|tarikh|tarik|tareek|तारीख|तारीख़|तिथि|date|st|nd|rd|th)(\s|$)/);
+  if (m && toNum(m[1])) {
+    const n = toNum(m[1]); if (n < 1 || n > 31) return null;
     const d = new Date(base.getFullYear(), base.getMonth(), n);
     if (d <= base) d.setMonth(d.getMonth() + 1);
     return iso(d);
   }
-  const isoM = t.match(/(\d{4}-\d{2}-\d{2})/);
-  return isoM ? isoM[1] : null;
+  return null;
 }
 
 // Patient matching: full name first, then first name. Returns all candidates — never picks one silently.

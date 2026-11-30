@@ -57,8 +57,10 @@ function speak(text) {
     const u = new SpeechSynthesisUtterance(text); u.lang = T().tts; u.rate = 0.95;
     const v = speechSynthesis.getVoices().find((x) => x.lang.replace('_', '-').startsWith(T().tts.slice(0, 2)));
     if (v) u.voice = v;
-    u.onend = done; u.onerror = done; speechSynthesis.speak(u);
-    setTimeout(done, 12000);
+    $('#mic').classList.add('speaking');
+    const fin = () => { $('#mic').classList.remove('speaking'); done(); };
+    u.onend = fin; u.onerror = fin; speechSynthesis.speak(u);
+    setTimeout(fin, 15000);
   });
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -69,33 +71,65 @@ function listen() {
   speechSynthesis.cancel();
   rec = new SR(); rec.lang = T().rec; rec.interimResults = true; rec.maxAlternatives = 1;
   let final = '';
-  rec.onstart = () => { listening = true; $('#mic').classList.add('listening'); setStatus('🎙️ Sun rahi hoon…'); };
-  rec.onresult = (e) => { let interim = ''; for (const r of e.results) (r.isFinal ? (final = r[0].transcript) : (interim += r[0].transcript)); setStatus(interim || final); };
+  rec.onstart = () => { listening = true; $('#mic').classList.add('listening'); setStatus(lang === 'hi' ? '🎙️ Sun rahi hoon… bolna band karte hi process hoga' : '🎙️ Listening…'); };
+  rec.onresult = (e) => { let interim = ''; final = ''; for (const r of e.results) (r.isFinal ? (final += r[0].transcript) : (interim += r[0].transcript)); showHeard(interim || final); };
   rec.onerror = (e) => { setStatus(e.error === 'no-speech' ? '' : 'Mic error: ' + e.error); if (e.error === 'network') bot('Speech service tak nahi pahunch paye (network). Neeche likh kar input dein.', true); };
   rec.onend = () => {
-    listening = false; $('#mic').classList.remove('listening'); setStatus('');
+    listening = false; $('#mic').classList.remove('listening'); setStatus(lang === 'hi' ? 'Bolne ke liye mic dabaiye' : 'Tap to speak');
     final = final.trim();
-    if (!final) { say(T().noHear); return; }
-    handle(final);
+    if (!final) { setQuestion(T().noHear); showQuick(); return; }
+    lastVoice = true; handle(final);
   };
   rec.start();
 }
 const setStatus = (t) => ($('#status').textContent = t);
+let lastVoice = false;
+function showHeard(t) { const h = $('#heard'); h.classList.toggle('hidden', !t); h.innerHTML = `<b>${lang === 'hi' ? 'Suna' : 'Heard'}:</b> ${t.replace(/</g, '&lt;')}`; }
+function setQuestion(t) { $('#question').textContent = t; }
 
 // ---------- chat ----------
 function addMsg(text, cls) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text; d.title = 'Tap to replay'; d.onclick = () => speak(text); $('#chat').append(d); $('#chat').scrollTop = 1e6; }
 const bot = (t, sys) => addMsg(t, sys ? 'sys' : 'bot');
-async function say(t) { bot(t); await speak(t); }
-async function ask(t) { await say(t); if (SR) listen(); }
+async function say(t) { bot(t); setQuestion(t); showQuick(); await speak(t); }
+async function ask(t) { await say(t); if (SR && lastVoice && !listening) listen(); }
+
+// one-tap answers for whatever the assistant is currently asking
+const DAYNAMES = { hi: ['Ravivaar', 'Somvaar', 'Mangalvaar', 'Budhvaar', 'Guruvaar', 'Shukravaar', 'Shanivaar'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
+function showQuick() {
+  const q = $('#quick'); q.innerHTML = ''; renderStepper();
+  if (!convo) return;
+  const btn = (label, text, cls = '') => { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = () => { lastVoice = false; handle(text); }; q.append(b); };
+  const hint = (t) => { const h = document.createElement('div'); h.className = 'hint'; h.textContent = t; q.append(h); };
+  const hi = lang === 'hi';
+  const a = convo.awaiting;
+  if (a === 'pick') convo.candidates.forEach((p, i) => btn(`${p.name} · ${p.village}`, String(i + 1)));
+  else if (a === 'patient') S.patients.forEach((p) => btn(p.name, p.name));
+  else if (a === 'month') for (let m = 1; m <= 9; m++) btn(String(m), `${m} mahina`);
+  else if (a === 'services') [['💊 Iron', 'iron'], ['💉 TT', 'tt injection'], ['⚖️ Vajan', 'vajan'], ['🩺 BP', 'bp'], ['🦴 Calcium', 'calcium'], ['🗣️ Salah', 'salah'], ['💧 ORS', 'ors']].forEach(([l, t]) => btn(l, t));
+  else if (a === 'nextDate') {
+    btn(hi ? 'Kal' : 'Tomorrow', 'kal'); btn(hi ? 'Parso' : 'Day after', 'parso'); btn(hi ? '1 hafte baad' : 'In 1 week', 'agle hafte');
+    const d = new Date(); for (let i = 2; i <= 6; i++) { const x = new Date(d); x.setDate(d.getDate() + i); btn(DAYNAMES[lang][x.getDay()], DAYNAMES.en[x.getDay()]); }
+    const inp = document.createElement('input'); inp.type = 'date'; inp.min = new Date().toISOString().slice(0, 10); inp.onchange = () => { lastVoice = false; handle(inp.value); }; q.append(inp);
+    hint(hi ? 'Bol sakti hain: "somvaar", "7 December", "15 tareekh", "3 din baad"' : 'You can say: "Monday", "7 December", "15th", "in 3 days"');
+  } else if (a === 'confirm') { btn(hi ? '✔ Haan, sahi hai' : '✔ Yes, correct', 'haan sahi hai', 'yes'); btn(hi ? '✖ Nahi, badalna hai' : '✖ No, change it', 'nahi', 'no'); hint(hi ? 'Ya boliye: "saatva nahi, aathva mahina"' : 'Or say: "not 7th, 8th month"'); }
+}
+function renderStepper() {
+  const st = $('#stepper');
+  if (!convo || convo.mode !== 'visit') { st.classList.add('hidden'); return; }
+  const d = convo.draft, hi = lang === 'hi';
+  const steps = [['patient', hi ? 'Mareez' : 'Patient', !!d.patient], ['month', hi ? 'Mahina' : 'Month', !!d.pregnancyMonth || (d.patient && d.patient.type !== 'pregnant')], ['services', hi ? 'Sevayen' : 'Services', !!d.services?.length], ['nextDate', hi ? 'Agli jaanch' : 'Next date', !!d.nextDate], ['confirm', hi ? 'Pushti' : 'Confirm', false]];
+  st.classList.remove('hidden');
+  st.innerHTML = steps.map(([k, l, done]) => `<span class="${convo.awaiting === k || (k === 'patient' && convo.awaiting === 'pick') ? 'now' : done ? 'done' : ''}">${done ? '✓ ' : ''}${l}</span>`).join('');
+}
 
 // ---------- main router ----------
 async function handle(text) {
-  addMsg(text, 'me');
+  addMsg(text, 'me'); showHeard(text);
   if (!online) return queueDraft(text);
   try {
     if (convo) return await continueConvo(text);
     const x = await api('extract', { method: 'POST', body: { text } });
-    if (x.note) bot('ℹ️ ' + x.note, true);
+    if (x.note && /unavailable/.test(x.note)) bot(x.note, true);
     switch (x.intent) {
       case 'today_schedule': return sayToday();
       case 'followups': return sayFollowups();
@@ -157,7 +191,7 @@ async function continueConvo(text) {
     case 'patient': if (s.candidates.length === 1) d.patient = s.candidates[0]; else if (s.candidates.length > 1) { convo.awaiting = 'pick'; convo.candidates = s.candidates; return ask(T().which(s.candidates)); } else return ask(T().unclear.patient); break;
     case 'month': if (s.pregnancyMonth) d.pregnancyMonth = s.pregnancyMonth; else return ask(T().unclear.month); break;
     case 'services': if (s.services.length) d.services = s.services; else return ask(T().unclear.services); break;
-    case 'nextDate': if (s.nextDate) d.nextDate = s.nextDate; else return ask(T().unclear.nextDate); break;
+    case 'nextDate': { const v = /^\d{4}-\d{2}-\d{2}$/.test(text.trim()) ? text.trim() : s.nextDate; if (v) d.nextDate = v; else return ask(T().unclear.nextDate); break; }
     case 'confirm': {
       if (s.confirm) return saveVisit();
       // spoken correction: update only the fields that were mentioned
@@ -184,6 +218,7 @@ async function saveVisit() {
 
 // ---------- draft card (manual correction of individual fields) ----------
 function renderDraft() {
+  showQuick();
   const c = $('#draftCard');
   if (!convo || convo.mode !== 'visit') { c.classList.add('hidden'); return; }
   const d = convo.draft; c.classList.remove('hidden');
@@ -289,7 +324,8 @@ async function processDrafts() {
 async function refresh() {
   try { S = await api('state'); setConn(true); } catch { setConn(false); return; }
   $('#todayDate').textContent = fmtDate(S.today);
-  const ban = $('#aiNote'); ban.textContent = (S.aiEngine === 'llm' ? '🤖 ' : '⚙️ ') + S.aiNote; ban.className = 'banner ' + S.aiEngine;
+  $('#aiNote').textContent = S.aiEngine === 'llm' ? `Understanding: Claude AI (${S.aiNote})` : 'Understanding: on-device Hindi/Hinglish parser · optional cloud AI not configured (ANTHROPIC_API_KEY not set)';
+  $('#stats').innerHTML = `<div class="stat"><b>${S.schedule.length}</b>${lang === 'hi' ? 'Aaj ki visits' : 'Visits today'}</div><div class="stat"><b>${S.followups.length}</b>${lang === 'hi' ? 'Follow-ups baaki' : 'Pending'}</div><div class="stat"><b>${S.followups.filter((f) => f.kind === 'Immunisation').length}</b>${lang === 'hi' ? 'Teeke baaki' : 'Vaccines due'}</div>`;
   const li = (f) => `<li><span><b>${f.patient.name}</b><div class="sub">${f.patient.village} · ${f.kind}${f.vaccine ? ' · ' + f.vaccine : ''}</div></span><span class="tag ${f.due < S.today ? 'late' : ''}">${f.due < S.today ? 'Overdue ' : ''}${fmtDate(f.due)}</span></li>`;
   $('#schedule').innerHTML = S.schedule.map(li).join('') || '<li class="sub">Aaj koi visit nahi</li>';
   $('#followups').innerHTML = S.followups.map(li).join('');
@@ -303,13 +339,13 @@ function setConn(ok) {
 
 // ---------- init ----------
 const CHIPS = ['Aaj Sunita Devi ke ghar gayi thi. Unki pregnancy ka saatva mahina hai, iron ki goliyan di hain aur agli jaanch somvaar ko hai.', 'Aaj Rekha ke ghar gayi thi, vajan liya', 'Aaj mujhe kin gharon mein jaana hai?', 'Sunita ki pichhli visit mein kya hua tha?', 'Kin bachchon ka vaccination follow-up baaki hai?', 'Is mahine ki report banao', 'Kal ki visit mein correction karna hai'];
-$('#chips').innerHTML = CHIPS.map((c) => `<button class="chip">${c.length > 42 ? c.slice(0, 40) + '…' : c}</button>`).join('');
-$('#chips').querySelectorAll('.chip').forEach((b, i) => (b.onclick = () => handle(CHIPS[i])));
-$('#mic').onclick = async () => { if (!convo && !listening && !$('#chat').children.length) { await say(T().greet); } listen(); };
-$('#typeForm').onsubmit = (e) => { e.preventDefault(); const v = $('#typeIn').value.trim(); if (v) { $('#typeIn').value = ''; handle(v); } };
+$('#chips').innerHTML = CHIPS.map((c) => `<button class="chip">"${c}"</button>`).join('');
+$('#chips').querySelectorAll('.chip').forEach((b, i) => (b.onclick = () => { lastVoice = false; handle(CHIPS[i]); }));
+$('#mic').onclick = async () => { if (!convo && !listening && !$('#chat').children.length) { await say(T().greet); } lastVoice = true; listen(); };
+$('#typeForm').onsubmit = (e) => { e.preventDefault(); const v = $('#typeIn').value.trim(); if (v) { $('#typeIn').value = ''; lastVoice = false; handle(v); } };
 $('#lang').value = lang; $('#lang').onchange = (e) => { lang = e.target.value; try { localStorage.setItem('lang', lang); } catch {} refresh(); };
 $('#reportBtn').onclick = () => makeReport(false);
-$('#resetBtn').onclick = async () => { await api('reset', { method: 'POST' }); convo = null; renderDraft(); $('#chat').innerHTML = ''; refresh(); };
+$('#resetBtn').onclick = async () => { await api('reset', { method: 'POST' }); convo = null; renderDraft(); $('#chat').innerHTML = ''; showHeard(''); setQuestion(T().greet); refresh(); };
 window.addEventListener('online', () => refresh()); window.addEventListener('offline', () => setConn(false));
 setInterval(refresh, 15000);
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
