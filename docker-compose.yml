@@ -1,0 +1,15 @@
+services:
+  asha-vaani:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      # Optional: enables Claude-based extraction. App works without it (rule parser).
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+    volumes:
+      - asha-data:/app/data
+    restart: unless-stopped
+volumes:
+  asha-data:
