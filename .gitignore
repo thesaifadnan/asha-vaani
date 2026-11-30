@@ -5,3 +5,4 @@ data/
 Screenshot*
 *.png
 !public/*.png
+*.mp4
