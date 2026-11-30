@@ -4,63 +4,137 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
+<meta name="description" content="ASHA Vaani — voice-first fieldwork assistant for ASHA workers">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
 <title>ASHA Vaani</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand"><span class="logo">आ</span><div><b>ASHA Vaani</b><small>More care, less paperwork</small></div></div>
+<header class="appbar">
+  <div class="brand"><span class="logo" aria-hidden="true">आ</span><div><b>ASHA Vaani</b><small data-i18n="tagline">More care, less paperwork</small></div></div>
   <div class="ctrls">
-    <select id="lang" aria-label="Language">
-      <option value="hi">हिंदी</option>
-      <option value="en">English</option>
-    </select>
-    <span id="conn" class="pill ok">● Online</span>
+    <span id="conn" class="pill ok" role="status">● Online</span>
+    <button id="installBtn" class="iconbtn hidden" aria-label="Install app" title="Install app">⤓</button>
+    <button id="settingsBtn" class="iconbtn" aria-label="Settings" title="Settings">⚙</button>
   </div>
 </header>
 
-<main>
-  <!-- 1. Voice assistant -->
-  <section class="hero">
-    <div id="stepper" class="stepper hidden"></div>
-    <p id="question" class="question">Namaste 🙏<br><span>Mic dabaiye aur visit ke baare mein boliye</span></p>
-    <button id="mic" class="mic" aria-label="Tap to speak">
-      <svg viewBox="0 0 24 24" width="52" height="52" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
-    </button>
-    <p id="status" class="status">Tap to speak</p>
-    <div id="heard" class="heard hidden"></div>
-    <div id="quick" class="quick"></div>
-    <form id="typeForm" class="typeForm">
-      <input id="typeIn" placeholder="…ya yahan likhiye" autocomplete="off" aria-label="Type instead of speaking">
-      <button aria-label="Send">➤</button>
-    </form>
+<main id="views">
+  <!-- HOME -->
+  <section class="view" id="view-home">
+    <div class="greet"><div><h1 id="greetTitle">Namaste, ASHA didi 🙏</h1><p id="todayDate" class="sub"></p></div></div>
+    <div class="stats" id="stats"></div>
+
+    <div class="assistant" id="assistant">
+      <div id="stepper" class="stepper hidden"></div>
+      <p id="question" class="question" aria-live="polite"></p>
+      <div class="micwrap">
+        <div id="ring" class="ring"></div>
+        <button id="mic" class="mic" aria-label="Tap to speak">
+          <svg viewBox="0 0 24 24" width="50" height="50" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
+        </button>
+      </div>
+      <p id="status" class="status"></p>
+      <div id="heard" class="heard hidden"></div>
+      <div id="quick" class="quick"></div>
+      <form id="typeForm" class="typeForm">
+        <input id="typeIn" autocomplete="off" aria-label="Type instead of speaking">
+        <button aria-label="Send">➤</button>
+      </form>
+    </div>
+
+    <section id="draftCard" class="card draft hidden"></section>
+    <section id="draftsQueue" class="card hidden"></section>
+
+    <details class="card" id="tryBox" open>
+      <summary data-i18n="trySaying">🗣️ Try saying</summary>
+      <div class="chips" id="chips"></div>
+    </details>
+
+    <section class="card"><h2 data-i18n="todayVisits">🏠 Today's visits</h2><ul id="schedule" class="list"></ul></section>
+    <section class="card"><h2 data-i18n="recent">📋 Recent confirmed records</h2><ul id="recent" class="list"></ul></section>
+
+    <details class="card" id="convoBox">
+      <summary data-i18n="conversation">💬 Conversation log</summary>
+      <div id="chat" class="chat"></div>
+    </details>
   </section>
 
-  <section id="draftCard" class="card draft hidden"></section>
-
-  <details class="card convo" id="convoBox">
-    <summary>💬 Conversation <small>(tap a message to hear it again)</small></summary>
-    <div id="chat" class="chat" aria-live="polite"></div>
-  </details>
-
-  <section class="card">
-    <h2>🗣️ Try saying</h2>
-    <div class="chips" id="chips"></div>
+  <!-- PATIENTS -->
+  <section class="view hidden" id="view-patients">
+    <div class="toolbar">
+      <input id="pSearch" type="search" aria-label="Search patients">
+      <button id="addPatientBtn" class="btn sm">＋</button>
+    </div>
+    <div class="filters" id="pFilters"></div>
+    <ul id="patientList" class="list card"></ul>
   </section>
 
-  <section id="draftsQueue" class="card hidden"></section>
+  <!-- PATIENT PROFILE -->
+  <section class="view hidden" id="view-profile"></section>
 
-  <!-- 2. Dashboard -->
-  <section class="stats" id="stats"></section>
-  <section class="card"><h2>🏠 Aaj ki visits <small id="todayDate"></small></h2><ul id="schedule" class="list"></ul></section>
-  <section class="card"><h2>⏰ Pending follow-ups</h2><ul id="followups" class="list"></ul></section>
-  <section class="card"><h2>📋 Recent confirmed records</h2><ul id="recent" class="list"></ul></section>
-  <section class="card"><h2>📊 Monthly report</h2><button id="reportBtn" class="btn wide">Is mahine ki report banao</button><div id="report"></div></section>
+  <!-- SCHEDULE -->
+  <section class="view hidden" id="view-schedule"><div id="scheduleBody"></div></section>
 
-  <p class="foot"><span id="aiNote"></span><br>Synthetic demo data · Assists documentation, does not diagnose or prescribe · Nothing is saved without confirmation · Raw audio is never stored<br><button id="resetBtn" class="link">Reset demo data</button></p>
+  <!-- REPORT -->
+  <section class="view hidden" id="view-report">
+    <div class="toolbar">
+      <input id="repMonth" type="month" aria-label="Report month">
+      <button id="speakReport" class="btn sm alt">🔊</button>
+    </div>
+    <div id="reportBody"></div>
+    <div class="row noprint"><a id="csvBtn" class="btn alt" href="/api/report.csv" download>⬇ CSV</a><button id="printBtn" class="btn">🖨 Print / PDF</button></div>
+  </section>
 </main>
+
+<nav class="tabbar" aria-label="Main">
+  <button data-view="home" class="active"><span>🎙️</span><b data-i18n="tabHome">Home</b></button>
+  <button data-view="patients"><span>👩‍🍼</span><b data-i18n="tabPatients">Patients</b></button>
+  <button data-view="schedule"><span>🗓️</span><b data-i18n="tabSchedule">Schedule</b><i id="dueBadge" class="badge hidden"></i></button>
+  <button data-view="report"><span>📊</span><b data-i18n="tabReport">Report</b></button>
+</nav>
+
+<!-- SETTINGS -->
+<dialog id="settings" class="sheet">
+  <form method="dialog">
+    <h2 data-i18n="settings">Settings</h2>
+    <label class="setting"><span data-i18n="language">Language</span>
+      <select id="lang"><option value="hi">हिंदी / Hinglish</option><option value="en">English</option></select></label>
+    <label class="setting"><span data-i18n="voiceIn">Voice input</span>
+      <select id="inMode"><option value="auto">Auto</option><option value="browser">Browser (free)</option><option value="cloud">Cloud HD (OpenAI)</option></select></label>
+    <label class="setting"><span data-i18n="voiceOut">Voice output</span>
+      <select id="outMode"><option value="auto">Auto</option><option value="device">Device voice (free)</option><option value="cloud">Cloud HD (OpenAI)</option><option value="off">Off (text only)</option></select></label>
+    <label class="setting"><span data-i18n="speed">Speaking speed</span>
+      <input id="rate" type="range" min="0.7" max="1.3" step="0.05" value="0.95"></label>
+    <h3 data-i18n="aiStatus">AI services</h3>
+    <ul id="caps" class="caps"></ul>
+    <p class="sub" data-i18n="privacy">Raw audio is never stored. Records are saved only after your confirmation. Demo uses synthetic data.</p>
+    <div class="row"><button id="resetBtn" type="button" class="btn alt" data-i18n="reset">Reset demo data</button><button class="btn" value="close" data-i18n="done">Done</button></div>
+  </form>
+</dialog>
+
+<!-- ADD PATIENT -->
+<dialog id="addPatient" class="sheet">
+  <form id="addPatientForm" method="dialog">
+    <h2 data-i18n="newPatient">New patient</h2>
+    <label class="setting"><span data-i18n="name">Name</span><input name="name" required minlength="2" maxlength="60"></label>
+    <label class="setting"><span data-i18n="category">Category</span>
+      <select name="type"><option value="pregnant">Pregnant woman</option><option value="child">Child</option><option value="elderly">Elderly</option><option value="other">Other</option></select></label>
+    <label class="setting" id="apMonthRow"><span data-i18n="pmonth">Pregnancy month</span><input name="pregnancyMonth" type="number" min="1" max="9"></label>
+    <label class="setting hidden" id="apDobRow"><span data-i18n="dob">Date of birth</span><input name="dob" type="date"></label>
+    <label class="setting"><span data-i18n="village">Village / ward</span><input name="village" maxlength="60"></label>
+    <label class="setting"><span data-i18n="relation">Relation (e.g. w/o Ramesh)</span><input name="relation" maxlength="60"></label>
+    <label class="check"><input name="consent" type="checkbox" required> <span data-i18n="consent">Patient/guardian has given consent to record their health information.</span></label>
+    <p id="apError" class="err"></p>
+    <div class="row"><button type="button" class="btn alt" id="apCancel" data-i18n="cancel">Cancel</button><button class="btn" type="submit" data-i18n="save">Save</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<script src="/i18n.js"></script>
+<script src="/voice.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

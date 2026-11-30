@@ -1,7 +1,11 @@
 node_modules
 .git
+.github
 data
 .env
 pitch
+test
 *.png
+*.mp4
+*.pdf
 Screenshot*

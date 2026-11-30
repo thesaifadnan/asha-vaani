@@ -4,4 +4,5 @@ data/
 .DS_Store
 Screenshot*
 *.png
-!public/*.png
+*.mp4
+/ASHA_Vaani_Pitch_Deck.pdf

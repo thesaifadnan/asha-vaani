@@ -12,6 +12,7 @@ function seed() {
     { id: 'p5', name: 'Anaya', nameHi: 'अनाया', type: 'child', village: 'Sitapur, Ward 4', relation: 'd/o Meena', dob: day(-280) },
     { id: 'p6', name: 'Kamla Devi', nameHi: 'कमला देवी', type: 'elderly', village: 'Rampur, Ward 3', relation: 'w/o Late Shyamlal' },
   ];
+  patients.forEach((p) => { p.consent = true; });
   const visits = [
     { id: 'v001', clientId: 'seed1', patientId: 'p1', date: day(-14), pregnancyMonth: 6, services: ['Iron-folic acid tablets (IFA)', 'Weight recorded'], nextDate: day(0), notes: 'Weight 54 kg', transcript: '(seed)', status: 'confirmed', confirmedBy: 'asha-demo', createdAt: ts(-14), history: [] },
     { id: 'v002', clientId: 'seed2', patientId: 'p2', date: day(-10), pregnancyMonth: 4, services: ['Td / TT injection', 'Counselling'], nextDate: day(4), notes: '', transcript: '(seed)', status: 'confirmed', confirmedBy: 'asha-demo', createdAt: ts(-10), history: [] },

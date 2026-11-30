@@ -1,1 +1,13 @@
-{"name":"ASHA Vaani","short_name":"ASHA Vaani","start_url":"/","display":"standalone","background_color":"#f0fdfa","theme_color":"#0f766e","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "name": "ASHA Vaani — More Care, Less Paperwork",
+  "short_name": "ASHA Vaani",
+  "description": "Voice-first fieldwork assistant for ASHA workers",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "hi",
+  "background_color": "#f3faf8",
+  "theme_color": "#0f766e",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

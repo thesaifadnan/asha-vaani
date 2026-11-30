@@ -5,9 +5,17 @@ services:
       - "3000:3000"
     environment:
       - PORT=3000
-      # Optional: enables Claude-based extraction. App works without it (rule parser).
+      # All AI keys are OPTIONAL. Without them the app runs fully with the
+      # on-device Hindi/Hinglish parser, browser speech recognition and device voice.
+      # To enable, create a .env file (see .env.example) — never commit it.
+      - AI_PROVIDER=${AI_PROVIDER:-auto}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - OPENAI_STT_MODEL=${OPENAI_STT_MODEL:-gpt-4o-mini-transcribe}
+      - OPENAI_TTS_MODEL=${OPENAI_TTS_MODEL:-gpt-4o-mini-tts}
+      - OPENAI_TTS_VOICE=${OPENAI_TTS_VOICE:-shimmer}
     volumes:
       - asha-data:/app/data
     restart: unless-stopped

@@ -1,9 +1,13 @@
 {
   "name": "asha-vaani",
-  "version": "0.1.0",
-  "description": "Voice-first multilingual fieldwork assistant for ASHA workers",
+  "version": "2.0.0",
+  "description": "Voice-first multilingual fieldwork assistant for India's ASHA workers",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" },
   "license": "MIT"
 }
